@@ -148,43 +148,57 @@
       font-weight: 600;
     }
 
-    .modal-backdrop {
+    /* Google Doodle-style game overlay */
+    .doodle-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(5, 7, 12, 0.82);
+      z-index: 200;
+      background: rgba(5, 7, 12, 0.88);
+      backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      z-index: 100;
     }
 
-    .modal-backdrop.open {
+    .doodle-overlay.open {
       display: flex;
     }
 
-    .modal {
+    .doodle-shell {
       width: 100%;
-      max-width: 640px;
+      max-width: 720px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 20px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
     }
 
-    .modal-head {
+    .doodle-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       margin-bottom: 14px;
+    }
+
+    .doodle-badge {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-2);
+      background: rgba(76, 201, 240, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     .stage {
       background: #090b10;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 20px;
-      min-height: 280px;
+      min-height: 310px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -208,11 +222,12 @@
 
     .soul-box {
       position: relative;
-      width: 280px;
-      height: 170px;
+      width: 300px;
+      height: 180px;
       border: 2px solid #ffffff;
       background: #040508;
       overflow: hidden;
+      touch-action: none;
     }
 
     .soul-heart {
@@ -221,8 +236,8 @@
       height: 16px;
       background: #ff2a55;
       transform: translate(-50%, -50%) rotate(-45deg);
-      left: 140px;
-      top: 85px;
+      left: 150px;
+      top: 90px;
     }
 
     .soul-heart::before,
@@ -243,51 +258,6 @@
     .soul-heart::after {
       top: 0;
       left: 8px;
-    }
-
-    .overlay-layer {
-      position: fixed;
-      inset: 0;
-      z-index: 250;
-      background: rgba(6, 8, 13, 0.94);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .overlay-layer.hidden {
-      display: none;
-    }
-
-    .overlay-bar {
-      height: 44px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 0 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 0.85rem;
-    }
-
-    .overlay-frame {
-      flex: 1;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #000;
-    }
-
-    .overlay-chip {
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      z-index: 260;
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
 
     .toast {
@@ -325,86 +295,25 @@
       <button type="button" class="filter-btn" data-filter="luck">Luck</button>
       <button type="button" class="filter-btn" data-filter="math">Math</button>
       <button type="button" class="filter-btn" data-filter="rpg">RPG</button>
+      <button type="button" id="deltaruneQuickBtn">Deltarune</button>
       <button type="button" id="musicToggleBtn" aria-pressed="true">Music: ON</button>
       <button type="button" id="soundToggleBtn" aria-pressed="true">SFX: ON</button>
-      <button type="button" id="overlayToggleBtn" aria-pressed="true">Overlay: ON</button>
     </div>
   </header>
 
   <main class="grid" id="gameGrid"></main>
 
-  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 id="modalTitle">Game</h2>
-        <button type="button" id="closeModalBtn">Close</button>
+  <div class="doodle-overlay" id="doodleOverlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <div class="doodle-shell">
+      <div class="doodle-top">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h2 id="overlayTitle">Game</h2>
+          <span class="doodle-badge" id="overlayBadge">BAD GAMES OVERLAY</span>
+        </div>
+        <button type="button" id="closeOverlayBtn">Exit Overlay</button>
       </div>
       <div class="stage" id="stage"></div>
     </div>
   </div>
 
-  <div class="overlay-layer" id="overlayLayer" aria-label="Overlay Website">
-    <div class="overlay-bar">
-      <span>Overlay: https://homework17837178474163615151.vercel.app/</span>
-      <button type="button" id="hideOverlayBtn">Hide Overlay</button>
-    </div>
-    <iframe
-      class="overlay-frame"
-      id="overlayFrame"
-      src="https://homework17837178474163615151.vercel.app/"
-      title="Homework Overlay"
-      allow="fullscreen"
-    ></iframe>
-  </div>
-
-  <button type="button" class="overlay-chip" id="showOverlayChip">Show Overlay</button>
-
-  <div class="toast" id="toast" role="status"></div>
-
-  <script>
-    (() => {
-      const GAMES = [
-        {
-          id: "deltarune",
-          title: "Deltarune",
-          tag: "rpg",
-          desc: "Dodge the red SOUL box or ACT/SPARE in a pocket Dark World duel."
-        },
-        {
-          id: "panic-clicker",
-          title: "Panic Clicker",
-          tag: "reflex",
-          desc: "Click the target button before it loses patience."
-        },
-        {
-          id: "bad-coin",
-          title: "Rigged Coin Toss",
-          tag: "luck",
-          desc: "Call Heads or Tails against a coin with trust issues."
-        },
-        {
-          id: "broken-math",
-          title: "Suspicious Math",
-          tag: "math",
-          desc: "Solve quick arithmetic before the counter drifts."
-        },
-        {
-          id: "button-mash",
-          title: "5-Second Mash",
-          tag: "reflex",
-          desc: "Mash the action button as fast as possible for 5 seconds."
-        }
-      ];
-
-      const MELODY = [
-        523.25, 0, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33,
-        523.25, 659.25, 783.99, 0, 659.25, 587.33, 523.25, 0,
-        587.33, 0, 698.46, 880.00, 987.77, 880.00, 783.99, 698.46,
-        659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25, 587.33
-      ];
-
-      const BASS = [
-        130.81, 0, 130.81, 196.00, 146.83, 0, 146.83, 220.00,
-        130.81, 0, 130.81, 196.00, 130.81, 0, 196.00, 130.81,
-        146.83, 0, 146.83, 220.00, 174.61, 0, 174.61, 220.00,
-        130.81, 0
+  <div class="
