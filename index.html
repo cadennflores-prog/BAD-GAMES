@@ -314,13 +314,13 @@
 
   <div class="site-overlay" id="siteOverlay" role="dialog" aria-modal="true" aria-label="Deltarune Overlay">
     <div class="site-overlay-bar" id="siteOverlayBar">
-      <span>DELTARUNE — https://homework17837178474163615151.vercel.app/</span>
+      <span>DELTARUNE — https://homework17837178474163615151.vercel.app/ (Press 98 to toggle bar)</span>
       <button type="button" id="closeSiteOverlayBtn">Close Deltarune</button>
     </div>
     <iframe
       class="site-overlay-frame"
       id="siteOverlayFrame"
-      src="https://homework17837178474163615151.vercel.app/"
+      src="about:blank"
       title="Deltarune"
       tabindex="0"
       allow="fullscreen; autoplay; gamepad; keyboard-map"
@@ -331,12 +331,14 @@
 
   <script>
     (() => {
+      const DELTARUNE_URL = "https://homework17837178474163615151.vercel.app/";
+
       const GAMES = [
         {
           id: "deltarune",
           title: "Deltarune",
           tag: "rpg",
-          desc: "Overlay homework17837178474163615151.vercel.app right over the arcade."
+          desc: "Click to overlay Deltarune right over the arcade."
         },
         {
           id: "panic-clicker",
@@ -556,6 +558,9 @@
         state.barHidden = false;
         syncDeltaruneBar();
         state.keyBuffer = "";
+        if (siteOverlayFrame.getAttribute("src") !== DELTARUNE_URL) {
+          siteOverlayFrame.setAttribute("src", DELTARUNE_URL);
+        }
         siteOverlay.classList.add("open");
         playTone(540, 0.07, "triangle");
         setTimeout(focusDeltaruneFrame, 20);
@@ -563,6 +568,7 @@
 
       function closeDeltaruneSiteOverlay() {
         siteOverlay.classList.remove("open");
+        siteOverlayFrame.setAttribute("src", "about:blank");
         state.barHidden = false;
         syncDeltaruneBar();
         state.keyBuffer = "";
@@ -579,94 +585,4 @@
         const targetBtn = document.getElementById("pcTarget");
 
         targetBtn.addEventListener("click", () => {
-          score += 1;
-          scoreEl.textContent = `Score: ${score}`;
-          playTone(520 + score * 15, 0.06, "triangle");
-          const rx = Math.round((Math.random() - 0.5) * 140);
-          const ry = Math.round((Math.random() - 0.5) * 90);
-          targetBtn.style.transform = `translate(${rx}px, ${ry}px)`;
-        });
-
-        state.lastTime = performance.now();
-        const tick = (now) => {
-          const dt = Math.min((now - state.lastTime) / 1000, 0.05);
-          state.lastTime = now;
-          elapsed += dt;
-          if (elapsed > 2.5 && score > 0 && Math.random() < dt * 1.4) {
-            const rx = Math.round((Math.random() - 0.5) * 160);
-            const ry = Math.round((Math.random() - 0.5) * 100);
-            targetBtn.style.transform = `translate(${rx}px, ${ry}px)`;
-          }
-          if (state.activeGame === "panic-clicker") {
-            state.rafId = requestAnimationFrame(tick);
-          }
-        };
-        state.rafId = requestAnimationFrame(tick);
-      }
-
-      function startBadCoin() {
-        let wins = 0;
-        let attempts = 0;
-        stage.innerHTML = `
-          <div class="score-pill" id="coinStat">Wins: 0 / 0</div>
-          <p id="coinResult">Pick a side.</p>
-          <div class="game-actions">
-            <button type="button" data-call="Heads">Call Heads</button>
-            <button type="button" data-call="Tails">Call Tails</button>
-          </div>
-        `;
-        const statEl = document.getElementById("coinStat");
-        const resEl = document.getElementById("coinResult");
-
-        stage.querySelectorAll("[data-call]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const call = btn.getAttribute("data-call");
-            const flip = Math.random() < 0.5 ? "Heads" : "Tails";
-            attempts += 1;
-            if (call === flip) {
-              wins += 1;
-              resEl.textContent = `Landed on ${flip} — you got one!`;
-              playTone(660, 0.09, "sine");
-            } else {
-              resEl.textContent = `Landed on ${flip} (you called ${call}).`;
-              playTone(220, 0.1, "sawtooth");
-            }
-            statEl.textContent = `Wins: ${wins} / ${attempts}`;
-          });
-        });
-      }
-
-      function startBrokenMath() {
-        let streak = 0;
-        let a = 6;
-        let b = 7;
-
-        function nextProblem() {
-          a = Math.floor(Math.random() * 12) + 2;
-          b = Math.floor(Math.random() * 12) + 2;
-        }
-        nextProblem();
-
-        stage.innerHTML = `
-          <div class="score-pill" id="mathStreak">Streak: 0</div>
-          <p id="mathPrompt" style="font-size:1.3rem;font-weight:700;"></p>
-          <div class="game-actions" id="mathChoices"></div>
-        `;
-
-        const streakEl = document.getElementById("mathStreak");
-        const promptEl = document.getElementById("mathPrompt");
-        const choicesEl = document.getElementById("mathChoices");
-
-        function renderProblem() {
-          promptEl.textContent = `${a} + ${b} = ?`;
-          const answer = a + b;
-          const opts = new Set([answer, answer + 1, Math.max(0, answer - 1)]);
-          const list = Array.from(opts).sort(() => Math.random() - 0.5);
-          choicesEl.innerHTML = "";
-          list.forEach((val) => {
-            const bBtn = document.createElement("button");
-            bBtn.type = "button";
-            bBtn.textContent = String(val);
-            bBtn.addEventListener("click", () => {
-              if (val === answer) {
-                streak += 1;
+          score +=
