@@ -322,7 +322,8 @@
       id="siteOverlayFrame"
       src="https://homework17837178474163615151.vercel.app/"
       title="Deltarune"
-      allow="fullscreen"
+      tabindex="0"
+      allow="fullscreen; autoplay; gamepad; keyboard-map"
     ></iframe>
   </div>
 
@@ -426,6 +427,15 @@
         syncDeltaruneBar();
         state.keyBuffer = "";
         showToast(state.barHidden ? "Top bar hidden" : "Top bar shown");
+      }
+
+      function focusDeltaruneFrame() {
+        try {
+          siteOverlayFrame.focus({ preventScroll: true });
+          if (siteOverlayFrame.contentWindow) {
+            siteOverlayFrame.contentWindow.focus();
+          }
+        } catch (_) {}
       }
 
       function ensureAudio() {
@@ -547,8 +557,8 @@
         syncDeltaruneBar();
         state.keyBuffer = "";
         siteOverlay.classList.add("open");
-        window.focus();
         playTone(540, 0.07, "triangle");
+        setTimeout(focusDeltaruneFrame, 20);
       }
 
       function closeDeltaruneSiteOverlay() {
@@ -660,199 +670,3 @@
             bBtn.addEventListener("click", () => {
               if (val === answer) {
                 streak += 1;
-                playTone(580, 0.07, "triangle");
-              } else {
-                streak = 0;
-                playTone(190, 0.12, "sawtooth");
-              }
-              streakEl.textContent = `Streak: ${streak}`;
-              nextProblem();
-              renderProblem();
-            });
-            choicesEl.appendChild(bBtn);
-          });
-        }
-
-        renderProblem();
-      }
-
-      function startButtonMash() {
-        let count = 0;
-        let timeLeft = 5.0;
-        let running = true;
-
-        stage.innerHTML = `
-          <div class="score-pill" id="mashTimer">Time: 5.0s | Taps: 0</div>
-          <button type="button" id="mashBtn" style="padding:14px 24px;font-size:1.1rem;">MASH</button>
-          <button type="button" id="mashReset">Reset</button>
-        `;
-
-        const timerEl = document.getElementById("mashTimer");
-        const mashBtn = document.getElementById("mashBtn");
-        const resetBtn = document.getElementById("mashReset");
-
-        function syncHud() {
-          timerEl.textContent = `Time: ${Math.max(0, timeLeft).toFixed(1)}s | Taps: ${count}`;
-        }
-
-        mashBtn.addEventListener("click", () => {
-          if (!running) return;
-          count += 1;
-          playTone(380 + (count % 12) * 25, 0.04, "square");
-          syncHud();
-        });
-
-        resetBtn.addEventListener("click", () => {
-          count = 0;
-          timeLeft = 5.0;
-          running = true;
-          mashBtn.disabled = false;
-          syncHud();
-          state.lastTime = performance.now();
-        });
-
-        state.lastTime = performance.now();
-        const step = (now) => {
-          const dt = Math.min((now - state.lastTime) / 1000, 0.05);
-          state.lastTime = now;
-          if (running) {
-            timeLeft -= dt;
-            if (timeLeft <= 0) {
-              timeLeft = 0;
-              running = false;
-              mashBtn.disabled = true;
-              playTone(720, 0.14, "sine");
-            }
-            syncHud();
-          }
-          if (state.activeGame === "button-mash") {
-            state.rafId = requestAnimationFrame(step);
-          }
-        };
-        state.rafId = requestAnimationFrame(step);
-      }
-
-      function openGameOverlay(gameId) {
-        if (gameId === "deltarune") {
-          openDeltaruneSiteOverlay();
-          return;
-        }
-        const game = GAMES.find((g) => g.id === gameId);
-        if (!game) return;
-        cleanupGame();
-        state.activeGame = game.id;
-        overlayTitle.textContent = game.title;
-        overlayBadge.textContent = `${game.tag.toUpperCase()} OVERLAY`;
-        doodleOverlay.classList.add("open");
-        playTone(480, 0.07, "triangle");
-        if (state.musicEnabled && !state.musicTimerId) {
-          startMusicLoop();
-        }
-
-        if (game.id === "panic-clicker") startPanicClicker();
-        else if (game.id === "bad-coin") startBadCoin();
-        else if (game.id === "broken-math") startBrokenMath();
-        else if (game.id === "button-mash") startButtonMash();
-      }
-
-      function closeGameOverlay() {
-        cleanupGame();
-        doodleOverlay.classList.remove("open");
-      }
-
-      filterBar.addEventListener("click", (e) => {
-        const btn = e.target.closest(".filter-btn");
-        if (!btn) return;
-        state.filter = btn.getAttribute("data-filter") || "all";
-        filterBar.querySelectorAll(".filter-btn").forEach((b) => {
-          b.classList.toggle("active", b === btn);
-        });
-        renderCards();
-        showToast(`Filter: ${state.filter}`);
-      });
-
-      deltaruneBtn.addEventListener("click", openDeltaruneSiteOverlay);
-      closeSiteOverlayBtn.addEventListener("click", closeDeltaruneSiteOverlay);
-
-      musicToggleBtn.addEventListener("click", () => {
-        state.musicEnabled = !state.musicEnabled;
-        musicToggleBtn.textContent = state.musicEnabled ? "Music: ON" : "Music: OFF";
-        musicToggleBtn.setAttribute("aria-pressed", String(state.musicEnabled));
-        if (state.musicEnabled) {
-          ensureAudio();
-          startMusicLoop();
-          showToast("Music enabled");
-        } else {
-          stopMusicLoop();
-          showToast("Music muted");
-        }
-      });
-
-      soundToggleBtn.addEventListener("click", () => {
-        state.soundEnabled = !state.soundEnabled;
-        soundToggleBtn.textContent = state.soundEnabled ? "SFX: ON" : "SFX: OFF";
-        soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
-        showToast(state.soundEnabled ? "SFX enabled" : "SFX muted");
-        if (state.soundEnabled) playTone(520, 0.07, "sine");
-      });
-
-      gameGrid.addEventListener("click", (e) => {
-        const playBtn = e.target.closest(".play-btn");
-        if (!playBtn) return;
-        const id = playBtn.getAttribute("data-game");
-        openGameOverlay(id);
-      });
-
-      closeOverlayBtn.addEventListener("click", closeGameOverlay);
-
-      doodleOverlay.addEventListener("click", (e) => {
-        if (e.target === doodleOverlay) {
-          closeGameOverlay();
-        }
-      });
-
-      function handleDigitInput(digit) {
-        if (!siteOverlay.classList.contains("open")) return;
-        state.keyBuffer = (state.keyBuffer + digit).slice(-2);
-        if (state.keyBuffer === "98") {
-          toggleDeltaruneBar();
-        }
-      }
-
-      document.addEventListener("keydown", (e) => {
-        const key = e.key || (e.code && e.code.startsWith("Digit") ? e.code.slice(5) : "");
-        if (/^[0-9]$/.test(key)) {
-          handleDigitInput(key);
-        }
-
-        if (e.key === "Escape") {
-          if (siteOverlay.classList.contains("open")) {
-            closeDeltaruneSiteOverlay();
-          } else if (doodleOverlay.classList.contains("open")) {
-            closeGameOverlay();
-          }
-        }
-      });
-
-      window.addEventListener("blur", () => {
-        if (siteOverlay.classList.contains("open") && document.activeElement === siteOverlayFrame) {
-          setTimeout(() => {
-            if (siteOverlay.classList.contains("open")) {
-              window.focus();
-            }
-          }, 0);
-        }
-      });
-
-      document.addEventListener("pointerdown", () => {
-        if (state.musicEnabled && !state.musicTimerId) {
-          ensureAudio();
-          startMusicLoop();
-        }
-      }, { once: true });
-
-      renderCards();
-    })();
-  </script>
-</body>
-</html>
