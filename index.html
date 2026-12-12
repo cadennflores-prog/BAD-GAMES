@@ -148,6 +148,7 @@
       font-weight: 600;
     }
 
+    /* Doodle-style modal for standard mini-games */
     .doodle-overlay {
       position: fixed;
       inset: 0;
@@ -219,44 +220,38 @@
       justify-content: center;
     }
 
-    .soul-box {
-      position: relative;
-      width: 300px;
-      height: 180px;
-      border: 2px solid #ffffff;
-      background: #040508;
-      overflow: hidden;
-      touch-action: none;
+    /* Full overlay for Deltarune website */
+    .site-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      background: #06080d;
+      display: none;
+      flex-direction: column;
     }
 
-    .soul-heart {
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      background: #ff2a55;
-      transform: translate(-50%, -50%) rotate(-45deg);
-      left: 150px;
-      top: 90px;
+    .site-overlay.open {
+      display: flex;
     }
 
-    .soul-heart::before,
-    .soul-heart::after {
-      content: "";
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #ff2a55;
+    .site-overlay-bar {
+      height: 46px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.85rem;
     }
 
-    .soul-heart::before {
-      top: -8px;
-      left: 0;
-    }
-
-    .soul-heart::after {
-      top: 0;
-      left: 8px;
+    .site-overlay-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000;
     }
 
     .toast {
@@ -294,7 +289,7 @@
       <button type="button" class="filter-btn" data-filter="luck">Luck</button>
       <button type="button" class="filter-btn" data-filter="math">Math</button>
       <button type="button" class="filter-btn" data-filter="rpg">RPG</button>
-      <button type="button" id="deltaruneQuickBtn">Deltarune</button>
+      <button type="button" id="deltaruneBtn">Deltarune</button>
       <button type="button" id="musicToggleBtn" aria-pressed="true">Music: ON</button>
       <button type="button" id="soundToggleBtn" aria-pressed="true">SFX: ON</button>
     </div>
@@ -315,6 +310,20 @@
     </div>
   </div>
 
+  <div class="site-overlay" id="siteOverlay" role="dialog" aria-modal="true" aria-label="Deltarune Overlay">
+    <div class="site-overlay-bar">
+      <span>DELTARUNE — https://homework17837178474163615151.vercel.app/</span>
+      <button type="button" id="closeSiteOverlayBtn">Close Deltarune</button>
+    </div>
+    <iframe
+      class="site-overlay-frame"
+      id="siteOverlayFrame"
+      src="https://homework17837178474163615151.vercel.app/"
+      title="Deltarune"
+      allow="fullscreen"
+    ></iframe>
+  </div>
+
   <div class="toast" id="toast" role="status"></div>
 
   <script>
@@ -324,7 +333,7 @@
           id: "deltarune",
           title: "Deltarune",
           tag: "rpg",
-          desc: "Move your red SOUL inside the bullet box, ACT, and SPARE the Darkner."
+          desc: "Overlay homework17837178474163615151.vercel.app right over the arcade."
         },
         {
           id: "panic-clicker",
@@ -380,13 +389,15 @@
 
       const gameGrid = document.getElementById("gameGrid");
       const filterBar = document.getElementById("filterBar");
-      const deltaruneQuickBtn = document.getElementById("deltaruneQuickBtn");
+      const deltaruneBtn = document.getElementById("deltaruneBtn");
       const musicToggleBtn = document.getElementById("musicToggleBtn");
       const soundToggleBtn = document.getElementById("soundToggleBtn");
       const doodleOverlay = document.getElementById("doodleOverlay");
       const overlayTitle = document.getElementById("overlayTitle");
       const overlayBadge = document.getElementById("overlayBadge");
       const closeOverlayBtn = document.getElementById("closeOverlayBtn");
+      const siteOverlay = document.getElementById("siteOverlay");
+      const closeSiteOverlayBtn = document.getElementById("closeSiteOverlayBtn");
       const stage = document.getElementById("stage");
       const toastEl = document.getElementById("toast");
 
@@ -511,79 +522,15 @@
         gameGrid.replaceChildren(frag);
       }
 
-      function startDeltarune() {
-        let hp = 20;
-        let mercy = 0;
-        let hx = 150;
-        let hy = 90;
-        let status = "Lancer blocks the path! Dodge with cursor/arrow keys and ACT.";
+      function openDeltaruneSiteOverlay() {
+        cleanupGame();
+        doodleOverlay.classList.remove("open");
+        siteOverlay.classList.add("open");
+        playTone(540, 0.07, "triangle");
+      }
 
-        stage.innerHTML = `
-          <div class="score-pill" id="drStatus">HP: 20/20 | MERCY: 0%</div>
-          <p id="drLine">${status}</p>
-          <div class="soul-box" id="drBox">
-            <div class="soul-heart" id="drHeart"></div>
-          </div>
-          <div class="game-actions">
-            <button type="button" id="drActBtn">ACT (Compliment)</button>
-            <button type="button" id="drSpareBtn">SPARE</button>
-            <button type="button" id="drResetBtn">Reset</button>
-          </div>
-        `;
-
-        const statusEl = document.getElementById("drStatus");
-        const lineEl = document.getElementById("drLine");
-        const boxEl = document.getElementById("drBox");
-        const heartEl = document.getElementById("drHeart");
-        const actBtn = document.getElementById("drActBtn");
-        const spareBtn = document.getElementById("drSpareBtn");
-        const resetBtn = document.getElementById("drResetBtn");
-
-        function syncHud() {
-          statusEl.textContent = `HP: ${Math.max(0, hp)}/20 | MERCY: ${Math.min(100, mercy)}%`;
-          lineEl.textContent = status;
-          heartEl.style.left = `${hx}px`;
-          heartEl.style.top = `${hy}px`;
-        }
-
-        boxEl.addEventListener("pointermove", (e) => {
-          const rect = boxEl.getBoundingClientRect();
-          hx = Math.max(12, Math.min(rect.width - 12, e.clientX - rect.left));
-          hy = Math.max(12, Math.min(rect.height - 12, e.clientY - rect.top));
-          syncHud();
-        });
-
-        actBtn.addEventListener("click", () => {
-          if (hp <= 0 || mercy >= 100) return;
-          mercy = Math.min(100, mercy + 35);
-          status = "You praised Lancer's splat technique! MERCY rose.";
-          playTone(620, 0.08, "triangle");
-          syncHud();
-        });
-
-        spareBtn.addEventListener("click", () => {
-          if (hp <= 0) return;
-          if (mercy >= 100) {
-            status = "YOU WON! Lancer joined your party.";
-            playTone(784, 0.16, "sine");
-          } else {
-            hp = Math.max(0, hp - 4);
-            status = "Not enough MERCY yet! Lancer threw a spade (-4 HP).";
-            playTone(210, 0.1, "sawtooth");
-          }
-          syncHud();
-        });
-
-        resetBtn.addEventListener("click", () => {
-          hp = 20;
-          mercy = 0;
-          hx = 150;
-          hy = 90;
-          status = "Lancer blocks the path! Dodge with cursor/arrow keys and ACT.";
-          syncHud();
-        });
-
-        syncHud();
+      function closeDeltaruneSiteOverlay() {
+        siteOverlay.classList.remove("open");
       }
 
       function startPanicClicker() {
@@ -761,6 +708,10 @@
       }
 
       function openGameOverlay(gameId) {
+        if (gameId === "deltarune") {
+          openDeltaruneSiteOverlay();
+          return;
+        }
         const game = GAMES.find((g) => g.id === gameId);
         if (!game) return;
         cleanupGame();
@@ -773,8 +724,7 @@
           startMusicLoop();
         }
 
-        if (game.id === "deltarune") startDeltarune();
-        else if (game.id === "panic-clicker") startPanicClicker();
+        if (game.id === "panic-clicker") startPanicClicker();
         else if (game.id === "bad-coin") startBadCoin();
         else if (game.id === "broken-math") startBrokenMath();
         else if (game.id === "button-mash") startButtonMash();
@@ -796,9 +746,8 @@
         showToast(`Filter: ${state.filter}`);
       });
 
-      deltaruneQuickBtn.addEventListener("click", () => {
-        openGameOverlay("deltarune");
-      });
+      deltaruneBtn.addEventListener("click", openDeltaruneSiteOverlay);
+      closeSiteOverlayBtn.addEventListener("click", closeDeltaruneSiteOverlay);
 
       musicToggleBtn.addEventListener("click", () => {
         state.musicEnabled = !state.musicEnabled;
@@ -838,8 +787,12 @@
       });
 
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && doodleOverlay.classList.contains("open")) {
-          closeGameOverlay();
+        if (e.key === "Escape") {
+          if (siteOverlay.classList.contains("open")) {
+            closeDeltaruneSiteOverlay();
+          } else if (doodleOverlay.classList.contains("open")) {
+            closeGameOverlay();
+          }
         }
       });
 
