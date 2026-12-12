@@ -381,6 +381,7 @@
         filter: "all",
         soundEnabled: true,
         musicEnabled: true,
+        barHidden: false,
         activeGame: null,
         rafId: null,
         timerId: null,
@@ -413,6 +414,18 @@
         toastEl.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1600);
+      }
+
+      function syncDeltaruneBar() {
+        siteOverlayBar.style.display = state.barHidden ? "none" : "flex";
+        siteOverlayBar.classList.toggle("bar-hidden", state.barHidden);
+      }
+
+      function toggleDeltaruneBar() {
+        state.barHidden = !state.barHidden;
+        syncDeltaruneBar();
+        state.keyBuffer = "";
+        showToast(state.barHidden ? "Top bar hidden" : "Top bar shown");
       }
 
       function ensureAudio() {
@@ -527,18 +540,11 @@
         gameGrid.replaceChildren(frag);
       }
 
-      function hideDeltaruneBar() {
-        siteOverlayBar.style.display = "none";
-        siteOverlayBar.classList.add("bar-hidden");
-        state.keyBuffer = "";
-        showToast("Top bar hidden");
-      }
-
       function openDeltaruneSiteOverlay() {
         cleanupGame();
         doodleOverlay.classList.remove("open");
-        siteOverlayBar.style.display = "flex";
-        siteOverlayBar.classList.remove("bar-hidden");
+        state.barHidden = false;
+        syncDeltaruneBar();
         state.keyBuffer = "";
         siteOverlay.classList.add("open");
         window.focus();
@@ -547,8 +553,8 @@
 
       function closeDeltaruneSiteOverlay() {
         siteOverlay.classList.remove("open");
-        siteOverlayBar.style.display = "flex";
-        siteOverlayBar.classList.remove("bar-hidden");
+        state.barHidden = false;
+        syncDeltaruneBar();
         state.keyBuffer = "";
       }
 
@@ -809,7 +815,7 @@
         if (!siteOverlay.classList.contains("open")) return;
         state.keyBuffer = (state.keyBuffer + digit).slice(-2);
         if (state.keyBuffer === "98") {
-          hideDeltaruneBar();
+          toggleDeltaruneBar();
         }
       }
 
